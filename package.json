@@ -6,9 +6,16 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "set-admin": "node scripts/set-admin.mjs"
   },
   "dependencies": {
+    "exceljs": "^4.4.0",
+    "firebase": "^13.4.0",
+    "firebase-admin": "^14.5.1",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
+    "lucide-react": "^1.87.0",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

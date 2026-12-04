@@ -1,0 +1,68 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isStaff() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'verifikator'];
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Profil pengguna & peran (admin / verifikator / pelapor)
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isStaff();
+      // Pengguna baru hanya boleh membuat profil dirinya dengan role 'pelapor'
+      allow create: if isOwner(userId)
+        && request.resource.data.role == 'pelapor'
+        && request.resource.data.uid == userId;
+      // Perubahan role hanya boleh dilakukan oleh admin (atau melalui Firebase Console)
+      allow update: if (isOwner(userId) && request.resource.data.role == resource.data.role)
+        || (isStaff() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');
+      allow delete: if false;
+    }
+
+    // Koleksi utama laporan WBS (sensitif)
+    match /reports/{reportId} {
+      // Pelapor (termasuk anonymous auth uid) hanya dapat membaca laporannya sendiri;
+      // petugas/verifikator DP3AP2KB dapat membaca semua laporan.
+      allow read: if isStaff() || isOwner(resource.data.reporterUid);
+
+      // Siapa saja yang terautentikasi (termasuk signInAnonymously) boleh membuat laporan
+      allow create: if isSignedIn()
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.status == 'menunggu_verifikasi'
+        && request.resource.data.ticketNumber is string
+        && request.resource.data.trackingHash is string;
+
+      // Update oleh staff untuk tindak lanjut, atau pelapor untuk menambah pesan klarifikasi
+      allow update: if isStaff()
+        || (isOwner(resource.data.reporterUid)
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.reporterUid == resource.data.reporterUid
+          && request.resource.data.ticketNumber == resource.data.ticketNumber);
+
+      allow delete: if false;
+    }
+
+    // Koleksi pelacakan publik berbasis hash SHA-256(ticketNumber:PIN)
+    // Tidak dapat di-list; hanya bisa di-get jika mengetahui Nomor Tiket + PIN Rahasia
+    match /tracking_public/{trackingHash} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isSignedIn()
+        && request.resource.data.trackingHash == trackingHash
+        && request.resource.data.status == 'menunggu_verifikasi';
+      allow update: if isStaff()
+        || (isSignedIn() && request.auth.uid == resource.data.reporterUid);
+      allow delete: if false;
+    }
+  }
+}
