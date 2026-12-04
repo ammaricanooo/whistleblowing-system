@@ -219,10 +219,13 @@ export async function trackReportByTicketAndPin(
       body: JSON.stringify({ ticketNumber, pin }),
     });
     if (res.ok) {
-      const data = (await res.json()) as {
-        record: PublicTrackingRecord | null;
-      };
-      return data.record;
+      const rawText = await res.text();
+      if (rawText) {
+        const data = JSON.parse(rawText) as {
+          record: PublicTrackingRecord | null;
+        };
+        return data.record;
+      }
     }
     if (res.status === 404) {
       return null;

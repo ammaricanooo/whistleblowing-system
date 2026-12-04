@@ -143,12 +143,24 @@ export default function AdminDashboardPage() {
       const res = await fetch("/api/admin/roles", {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const data = (await res.json()) as {
-        users?: UserProfile[];
-        error?: string;
-      };
+      const rawText = await res.text();
+      let data: { users?: UserProfile[]; error?: string } = {};
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText) as {
+            users?: UserProfile[];
+            error?: string;
+          };
+        } catch {
+          throw new Error(
+            `Respons server tidak valid (HTTP ${res.status}). Periksa Environment Variables Firebase Admin SDK di Vercel.`
+          );
+        }
+      }
       if (!res.ok) {
-        throw new Error(data.error || "Gagal memuat daftar pengguna.");
+        throw new Error(
+          data.error || `Gagal memuat daftar pengguna (HTTP ${res.status}).`
+        );
       }
       setManagedUsers(data.users ?? []);
     } catch (err) {
@@ -175,9 +187,21 @@ export default function AdminDashboardPage() {
         },
         body: JSON.stringify({ targetUid, role }),
       });
-      const data = (await res.json()) as { error?: string };
+      const rawText = await res.text();
+      let data: { error?: string } = {};
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText) as { error?: string };
+        } catch {
+          throw new Error(
+            `Respons server tidak valid (HTTP ${res.status}). Periksa Environment Variables Firebase Admin SDK di Vercel.`
+          );
+        }
+      }
       if (!res.ok) {
-        throw new Error(data.error || "Gagal memperbarui peran.");
+        throw new Error(
+          data.error || `Gagal memperbarui peran (HTTP ${res.status}).`
+        );
       }
       setManagedUsers((prev) =>
         prev.map((u) => (u.uid === targetUid ? { ...u, role } : u))

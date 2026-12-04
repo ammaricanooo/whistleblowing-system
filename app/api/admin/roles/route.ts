@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   getAdminAuth,
   getAdminDb,
+  getFirebaseAdminConfigError,
   isFirebaseAdminConfigured,
 } from "@/lib/firebase-admin";
 import type { UserProfile, UserRole } from "@/types/wbs";
@@ -35,14 +36,18 @@ async function verifyAdminCaller(request: Request) {
 }
 
 export async function GET(request: Request) {
-  if (!isFirebaseAdminConfigured()) {
-    return NextResponse.json(
-      { error: "Firebase Admin SDK belum dikonfigurasi di server." },
-      { status: 503 }
-    );
-  }
-
   try {
+    if (!isFirebaseAdminConfigured()) {
+      return NextResponse.json(
+        {
+          error:
+            getFirebaseAdminConfigError() ||
+            "Firebase Admin SDK belum dikonfigurasi di server.",
+        },
+        { status: 503 }
+      );
+    }
+
     const authCheck = await verifyAdminCaller(request);
     if ("error" in authCheck) {
       return NextResponse.json(
@@ -67,14 +72,18 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  if (!isFirebaseAdminConfigured()) {
-    return NextResponse.json(
-      { error: "Firebase Admin SDK belum dikonfigurasi di server." },
-      { status: 503 }
-    );
-  }
-
   try {
+    if (!isFirebaseAdminConfigured()) {
+      return NextResponse.json(
+        {
+          error:
+            getFirebaseAdminConfigError() ||
+            "Firebase Admin SDK belum dikonfigurasi di server.",
+        },
+        { status: 503 }
+      );
+    }
+
     const authCheck = await verifyAdminCaller(request);
     if ("error" in authCheck) {
       return NextResponse.json(

@@ -1,17 +1,26 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { getAdminDb, isFirebaseAdminConfigured } from "@/lib/firebase-admin";
+import {
+  getAdminDb,
+  getFirebaseAdminConfigError,
+  isFirebaseAdminConfigured,
+} from "@/lib/firebase-admin";
 import type { PublicTrackingRecord } from "@/types/wbs";
 
 export async function POST(request: Request) {
-  if (!isFirebaseAdminConfigured()) {
-    return NextResponse.json(
-      { error: "Firebase Admin SDK belum dikonfigurasi.", fallback: true },
-      { status: 503 }
-    );
-  }
-
   try {
+    if (!isFirebaseAdminConfigured()) {
+      return NextResponse.json(
+        {
+          error:
+            getFirebaseAdminConfigError() ||
+            "Firebase Admin SDK belum dikonfigurasi.",
+          fallback: true,
+        },
+        { status: 503 }
+      );
+    }
+
     const body = (await request.json()) as {
       ticketNumber?: string;
       pin?: string;

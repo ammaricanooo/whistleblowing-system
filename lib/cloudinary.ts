@@ -66,10 +66,21 @@ export async function uploadEvidenceToCloudinary(
     body: JSON.stringify({}),
   });
 
-  const signData = (await signRes.json()) as SignResponse;
+  const signText = await signRes.text();
+  let signData: SignResponse = { mode: "signed", cloudName: "", folder: "" };
+  if (signText) {
+    try {
+      signData = JSON.parse(signText) as SignResponse;
+    } catch {
+      throw new Error(
+        `Respons sign Cloudinary tidak valid (HTTP ${signRes.status}).`
+      );
+    }
+  }
   if (!signRes.ok || signData.error) {
     throw new Error(
-      signData.error || "Gagal mempersiapkan unggahan Cloudinary."
+      signData.error ||
+        `Gagal mempersiapkan unggahan Cloudinary (HTTP ${signRes.status}).`
     );
   }
 
